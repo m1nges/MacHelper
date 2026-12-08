@@ -25,5 +25,13 @@ rm -rf "$DEST"
 mv "$TMP_DIR/$APP_NAME" "$DEST"
 xattr -cr "$DEST"
 
+# Если у пользователя создан локальный сертификат MacHelper Local / MacHelper Dev — подписываем им,
+# чтобы разрешения macOS (Микрофон / Универсальный доступ) сохранялись при будущих обновлениях
+SIGN_ID="$(security find-identity -v -p codesigning 2>/dev/null | grep -m1 -E 'MacHelper Local|MacHelper Dev' | awk '{print $2}' || true)"
+if [ -n "$SIGN_ID" ]; then
+    echo "🔏 Переподписываю локальным сертификатом ($SIGN_ID)..."
+    codesign --force --deep --sign "$SIGN_ID" "$DEST"
+fi
+
 echo "✅ Готово! Запускаю MacHelper..."
 open "$DEST"
